@@ -2,11 +2,16 @@
 FROM rust:1.93-slim-bookworm AS builder
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends pkg-config libssl-dev ca-certificates \
+    && apt-get install -y --no-install-recommends pkg-config libssl-dev ca-certificates curl \
     && rm -rf /var/lib/apt/lists/*
 
 RUN rustup target add wasm32-unknown-unknown
-RUN cargo install cargo-leptos --locked
+
+# Install a prebuilt cargo-leptos binary instead of compiling it — this avoids
+# building OpenSSL from source (openssl-sys), which fails on slim images that
+# lack Perl's FindBin.pm.
+RUN curl -L --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh | bash
+RUN cargo binstall cargo-leptos --locked --no-confirm
 
 WORKDIR /app
 COPY . .
